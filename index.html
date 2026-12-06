@@ -22,7 +22,7 @@ h1{font-size:22px;margin:0}h2{font-size:17px;margin:0}
 .stack{display:flex;flex-direction:column;gap:14px}
 .btn{height:48px;border:none;border-radius:12px;background:var(--pri);color:#fff;font:inherit;font-size:15px;font-weight:500;width:100%;cursor:pointer}
 .btn.ghost{background:#fff;color:var(--ink);border:1px solid #C9DCDC}
-.btn.small{height:40px;font-size:14px;width:auto;padding:0 16px}
+.btn.small{height:40px;font-size:14px;width:auto;padding:0 16px;white-space:nowrap;flex-shrink:0}
 .btn:disabled{opacity:.5}
 label.l{font-size:14px;font-weight:500;display:block;margin-bottom:6px}
 .req::after{content:" *";color:var(--warn)}
@@ -163,7 +163,7 @@ function renderCreateStudio(){
   app.innerHTML = `<div class="brand"><img src="icon.png" alt="">DE:FLOW.</div>
     <h1>建立你的設計部</h1><div class="sub" style="margin-top:6px">申請人會看到這個名稱</div>
     <div class="card stack">
-      <div><label class="l req" for="sn">設計部名稱</label><input id="sn" placeholder="" value="${esc((S.user.displayName||"")+" 設計部")}"><div class="hint">例：Queena 設計部</div></div>
+      <div><label class="l req" for="sn">設計部名稱</label><input id="sn" placeholder="" value="${esc((S.user.displayName||"")+" 設計部")}"><div class="hint">例：DE:FLOW 設計部</div></div>
       <button class="btn" id="go">建立</button>
     </div>
     <button class="btn ghost" id="out" style="margin-top:14px">登出</button>`;
@@ -245,7 +245,7 @@ function viewRequest(){
   app.innerHTML = `${header("設計美編需求申請", `一般件約 ${r.normalDays} 個工作天，急件 ${r.urgentMin}–${r.urgentMax} 個工作天`)}
   <div class="tabs">${MODES.map((m,i)=>`<button data-m="${i}" class="${i===S.mode?"on":""}">${m}</button>`).join("")}</div>
   <div class="card stack" id="f">
-    ${st.brands?.length ? `<div><label class="l req">品牌／公司</label>${sel("brand", st.brands)}<div class="hint">例：吾青</div></div>` : ""}
+    ${st.brands?.length ? `<div><label class="l req">品牌／公司</label>${sel("brand", st.brands)}<div class="hint">例：DE:FLOW</div></div>` : ""}
     <div><label class="l req">需求類型</label>${sel("type", types.map(t=>t.name))}<div class="hint" id="thint">${esc(types.map(t=>t.name).slice(0,3).join("、"))}…</div></div>
     ${mode!=="新增設計" ? `<div><label class="l ${mode==="設計修改"?"req":""}">原檔案編碼或名稱</label><input id="ref"><div class="hint">例：DD-All-A-0004C1-20261127v1；沒有編碼填名稱即可</div></div>` : ""}
     <div><label class="l req">專案或品項名稱</label><input id="title"><div class="hint">例：手術預約憑證</div></div>
@@ -414,10 +414,10 @@ function viewSettings(){
   app.innerHTML = `${header("系統設定")}
     <div class="card" style="background:var(--pri);color:#fff"><div style="font-size:13px">邀請碼（給同事加入用）</div>
       <div class="row"><b style="font-size:26px;letter-spacing:6px">${esc(st.inviteCode)}</b><button class="btn small ghost" id="copy">複製</button></div></div>
-    ${listEditor("brands","品牌／公司",st.brands||[],"例：吾青")}
+    ${listEditor("brands","品牌／公司",st.brands||[],"例：DE:FLOW")}
     ${listEditor("types","需求類型",st.types||[],"例：名片設計（新類型預設 1 點、不可急件）")}
     ${listEditor("reprintTypes","原檔再印類型",st.reprintTypes||[],"例：名片")}
-    ${listEditor("places","到貨地點",st.places||[],"例：吾青")}
+    ${listEditor("places","到貨地點",st.places||[],"例：DE:FLOW")}
     <div class="card"><h2>日期規則</h2>
       <div style="margin:12px 0 4px" class="sub">工作天</div>
       <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">${wd.map((d,i)=>`<button data-wd="${i}" style="height:40px;border-radius:10px;border:none;font:inherit;background:${r.workdays.includes(i)?"var(--pri)":"#E3EEEE"};color:${r.workdays.includes(i)?"#fff":"#3E5759"}">${d}</button>`).join("")}</div>
