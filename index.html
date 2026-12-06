@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F8F8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DE:FLOW">
+<link rel="apple-touch-icon" href="icon.png">
+<title>DE:FLOW</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#F3F8F8;--card:#FFFFFF;--ink:#1F3A3C;--sub:#557274;--hint:#7A8F90;--pri:#357A7F;--pri2:#4E9DA2;--tint:#D5EAEA;--line:#E1ECEC;--warn:#C8553D}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans TC',-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+#app{max-width:520px;margin:0 auto;min-height:100vh;padding:20px 20px calc(100px + env(safe-area-inset-bottom))}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0}
+.sub{font-size:13px;color:var(--sub)}
+.hint{font-size:12px;color:var(--hint);margin-top:6px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-top:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.btn{height:48px;border:none;border-radius:12px;background:var(--pri);color:#fff;font:inherit;font-size:15px;font-weight:500;width:100%;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid #C9DCDC}
+.btn.small{height:40px;font-size:14px;width:auto;padding:0 16px}
+.btn:disabled{opacity:.5}
+label.l{font-size:14px;font-weight:500;display:block;margin-bottom:6px}
+.req::after{content:" *";color:var(--warn)}
+input,select,textarea{width:100%;height:46px;border:1px solid #D3E3E3;border-radius:12px;background:#fff;padding:0 14px;font:inherit;font-size:16px;color:var(--ink)}
+textarea{height:auto;padding:12px 14px;resize:vertical}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#E3EEEE;border-radius:12px;padding:4px;margin-top:16px}
+.tabs button{height:40px;border:none;border-radius:9px;background:transparent;color:#3E5759;font:inherit;font-size:14px}
+.tabs button.on{background:var(--pri);color:#fff;font-weight:500}
+.tag{font-size:11px;padding:3px 8px;border-radius:6px;background:var(--tint);color:#26595D;white-space:nowrap}
+.tag.urgent{background:#FBE7E1;color:#9A3B27}.tag.wait{background:#FBEFD9;color:#7A4E0E}.tag.grey{background:#EEF1F1;color:#4A5F61}
+.steps{display:grid;gap:4px;margin-top:12px}
+.steps div{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--hint)}
+.steps i{height:6px;border-radius:3px;background:var(--tint)}
+.steps .on{color:var(--ink);font-weight:500}.steps .on i{background:var(--pri)}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+nav button{width:64px;height:44px;border:none;background:transparent;border-radius:12px;display:flex;align-items:center;justify-content:center}
+nav button.on{background:#E3F1F1}
+nav svg{width:24px;height:24px;fill:none;stroke:#7C9294;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on svg{stroke:var(--pri)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:2px;font-size:15px;margin-bottom:16px}
+.brand img{width:32px;height:32px;border-radius:8px}
+.err{color:var(--warn);font-size:13px;margin-top:6px}
+.listitem{background:#fff;border-radius:14px;padding:14px 16px;margin-top:10px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:6px;background:var(--tint);color:#26595D;border-radius:10px;padding:6px 10px;font-size:14px}
+.chip button{border:none;background:none;color:#26595D;font-size:16px;padding:0 2px}
+.stat{border-radius:16px;padding:16px;background:#fff}.stat b{font-size:30px;display:block;margin-top:4px}
+.center{min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#1F3A3C;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:9}
+</style>
+</head>
+<body>
+<div id="app"><div class="center"><div class="sub">載入中…</div></div></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, collection, query, where, orderBy, onSnapshot, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBpepmNqBrrVz50WVvrV6RAq_VdVwq2hdM",
+  authDomain: "deflow-q.firebaseapp.com",
+  projectId: "deflow-q",
+  storageBucket: "deflow-q.firebasestorage.app",
+  messagingSenderId: "113771260990",
+  appId: "1:113771260990:web:0eb3cae401037c7342f56f",
+  measurementId: "G-W4ZWFFBCC9"
+};
+const fb = initializeApp(firebaseConfig);
+const auth = getAuth(fb);
+const db = getFirestore(fb);
+
+/* ---------- 預設值 ---------- */
+const DEFAULT_TYPES = [
+  {name:"表單", hint:"同意書、價目表、衛教單", points:1, urgent:true, print:false, code:true},
+  {name:"社群貼文", hint:"", points:1, urgent:true, print:false, code:false},
+  {name:"網頁設計", hint:"", points:2, urgent:false, print:false, code:false},
+  {name:"DM", hint:"2 折或 3 折", points:2, urgent:false, print:true, code:false},
+  {name:"手冊", hint:"", points:2, urgent:false, print:true, code:false},
+  {name:"指標", hint:"", points:1, urgent:false, print:true, code:false},
+  {name:"立體製作物", hint:"壓克力立牌、珍珠板、易拉展", points:3, urgent:false, print:true, code:false}
+];
+const DEFAULT_RULES = {workdays:[1,2,3,4,5], normalDays:7, urgentMin:3, urgentMax:5, earliest:2, urgentGap:3, dailyPoints:3};
+const MAX_ITEMS = 10;
+const MODES = ["新增設計","設計修改","原檔再印"];
+const STEPS = ["已收件","設計中","客戶確認","已完成"];
+const STATUS = {
+  new:{label:"待收件", cls:"grey", step:-1},
+  received:{label:"已收件", cls:"", step:0},
+  designing:{label:"設計中", cls:"", step:1},
+  review:{label:"請確認", cls:"wait", step:2},
+  revise:{label:"需要修改", cls:"urgent", step:1},
+  done:{label:"已完成", cls:"", step:3},
+  returned:{label:"退回補件", cls:"urgent", step:-1},
+  cancelled:{label:"已取消", cls:"grey", step:-1}
+};
+
+/* ---------- 狀態 ---------- */
+const S = { user:null, profile:null, studio:null, cases:[], tab:"home", mode:0, open:null, unsub:[] };
+const app = document.getElementById("app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast = msg => { const t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2200); };
+const fmt = d => d ? `${d.getMonth()+1}/${d.getDate()}` : "";
+const tsDate = t => t?.toDate ? t.toDate() : (t ? new Date(t) : null);
+
+/* 工作天計算：今天不算，往後數第 n 個工作天 */
+function addWorkdays(from, n, workdays){
+  const d = new Date(from); d.setHours(0,0,0,0); let c = 0;
+  while(c < n){ d.setDate(d.getDate()+1); if(workdays.includes(d.getDay())) c++; }
+  return d;
+}
+const isoDate = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+
+/* ---------- 登入 ---------- */
+onAuthStateChanged(auth, async u => {
+  S.unsub.forEach(f=>f()); S.unsub=[];
+  S.user = u; S.profile = null; S.studio = null; S.cases = [];
+  if(!u){ renderLogin(); return; }
+  const snap = await getDoc(doc(db,"users",u.uid));
+  S.profile = snap.exists() ? snap.data() : null;
+  if(!S.profile?.role){ renderRole(); return; }
+  if(!S.profile.studioId){ S.profile.role==="designer" ? renderCreateStudio() : renderJoin(); return; }
+  startStudio();
+});
+
+function renderLogin(){
+  app.innerHTML = `<div class="center">
+    <img src="icon.png" alt="DE:FLOW" style="width:96px;height:96px;border-radius:22px">
+    <div style="font-size:26px;font-weight:700;letter-spacing:4px">DE:FLOW.</div>
+    <div class="sub">Less chaos. More design.</div>
+    <div style="width:100%;margin-top:40px"><button class="btn" id="g">使用 Google 登入</button>
+    <div class="hint">測試版先用 Google 登入，正式版會加上 LINE 與 Apple 登入</div></div></div>`;
+  document.getElementById("g").onclick = async () => {
+    const p = new GoogleAuthProvider();
+    try { await signInWithPopup(auth,p); }
+    catch(e){ if(String(e.code).includes("popup")) await signInWithRedirect(auth,p); else toast("登入失敗："+e.code); }
+  };
+}
+
+function renderRole(){
+  app.innerHTML = `<div class="center">
+    <img src="icon.png" alt="" style="width:72px;height:72px;border-radius:18px">
+    <h1>你是哪一種身分？</h1>
+    <div style="width:100%" class="stack">
+      <button class="btn" data-r="designer">我是設計師・管理案件</button>
+      <button class="btn ghost" data-r="requester">我是申請人・送需求、看進度</button>
+      <div class="sub">申請人免費使用</div>
+    </div></div>`;
+  app.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => {
+    const data = {role:b.dataset.r, name:S.user.displayName||"", email:S.user.email||"", studioId:null, createdAt:serverTimestamp()};
+    await setDoc(doc(db,"users",S.user.uid), data); S.profile = data;
+    data.role==="designer" ? renderCreateStudio() : renderJoin();
+  });
+}
+
+function randomCode(){ const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s=""; for(let i=0;i<6;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
+
+function renderCreateStudio(){
+  app.innerHTML = `<div class="brand"><img src="icon.png" alt="">DE:FLOW.</div>
+    <h1>建立你的設計部</h1><div class="sub" style="margin-top:6px">申請人會看到這個名稱</div>
+    <div class="card stack">
+      <div><label class="l req" for="sn">設計部名稱</label><input id="sn" placeholder="" value="${esc((S.user.displayName||"")+" 設計部")}"><div class="hint">例：Queena 設計部</div></div>
+      <button class="btn" id="go">建立</button>
+    </div>
+    <button class="btn ghost" id="out" style="margin-top:14px">登出</button>`;
+  document.getElementById("out").onclick = () => signOut(auth);
+  document.getElementById("go").onclick = async () => {
+    const name = document.getElementById("sn").value.trim(); if(!name) return toast("請輸入名稱");
+    let code = randomCode();
+    for(let i=0;i<5;i++){ if(!(await getDoc(doc(db,"inviteCodes",code))).exists()) break; code = randomCode(); }
+    const ref = await addDoc(collection(db,"studios"), {name, ownerUid:S.user.uid, inviteCode:code,
+      brands:[], types:DEFAULT_TYPES, reprintTypes:["名片","表單","周邊"], places:[], rules:DEFAULT_RULES, createdAt:serverTimestamp()});
+    await setDoc(doc(db,"inviteCodes",code), {studioId:ref.id});
+    await updateDoc(doc(db,"users",S.user.uid), {studioId:ref.id});
+    S.profile.studioId = ref.id; startStudio();
+  };
+}
+
+function renderJoin(){
+  app.innerHTML = `<div class="brand"><img src="icon.png" alt="">DE:FLOW.</div>
+    <h1>加入你的設計師</h1><div class="sub" style="margin-top:6px">輸入設計師給你的邀請碼</div>
+    <div class="card stack">
+      <div><label class="l req" for="ic">邀請碼</label><input id="ic" style="font-size:22px;letter-spacing:6px;text-transform:uppercase" maxlength="6"><div class="hint">例：QD7K2P</div><div class="err" id="er"></div></div>
+      <button class="btn" id="go">加入</button>
+    </div>
+    <button class="btn ghost" id="out" style="margin-top:14px">登出</button>`;
+  document.getElementById("out").onclick = () => signOut(auth);
+  document.getElementById("go").onclick = async () => {
+    const code = document.getElementById("ic").value.trim().toUpperCase();
+    const s = await getDoc(doc(db,"inviteCodes",code));
+    if(!s.exists()){ document.getElementById("er").textContent = "找不到這個邀請碼，請再確認一次"; return; }
+    await updateDoc(doc(db,"users",S.user.uid), {studioId:s.data().studioId});
+    S.profile.studioId = s.data().studioId; startStudio();
+  };
+}
+
+/* ---------- 載入設計部與案件 ---------- */
+function startStudio(){
+  const sid = S.profile.studioId;
+  S.tab = S.profile.role==="designer" ? "home" : "new";
+  S.unsub.push(onSnapshot(doc(db,"studios",sid), s => { S.studio = {id:s.id, ...s.data()}; render(); }));
+  const col = collection(db,"studios",sid,"cases");
+  const q = S.profile.role==="designer" ? query(col, orderBy("createdAt","desc")) : query(col, where("requesterUid","==",S.user.uid));
+  S.unsub.push(onSnapshot(q, s => {
+    S.cases = s.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=>(tsDate(b.createdAt)||0)-(tsDate(a.createdAt)||0));
+    render();
+  }, e => toast("讀取案件失敗："+e.code)));
+}
+
+function render(){
+  if(!S.studio) return;
+  const designer = S.profile.role==="designer";
+  const views = designer ? {home:viewHome, case:viewCase, settings:viewSettings} : {new:viewRequest, progress:viewProgress, me:viewMe};
+  (views[S.tab] || Object.values(views)[0])();
+  const icons = {
+    home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+    settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+    new:'<path d="M12 5v14M5 12h14"/>',
+    progress:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    me:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
+  };
+  const names = {home:"首頁", settings:"設定", new:"新申請", progress:"我的進度", me:"我的"};
+  const tabs = designer ? ["home","settings"] : ["new","progress","me"];
+  const active = S.tab==="case" ? "home" : S.tab;
+  const nav = document.createElement("nav");
+  nav.innerHTML = tabs.map(t=>`<button aria-label="${names[t]}" data-t="${t}" class="${t===active?"on":""}"><svg viewBox="0 0 24 24">${icons[t]}</svg></button>`).join("");
+  nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{ S.tab=b.dataset.t; render(); window.scrollTo(0,0); });
+  app.appendChild(nav);
+}
+
+const header = (title, sub="") => `<div class="brand"><img src="icon.png" alt="">DE:FLOW.</div><h1>${title}</h1>${sub?`<div class="sub" style="margin-top:4px">${sub}</div>`:""}`;
+const typeOf = name => (S.studio.types||[]).find(t=>t.name===name) || {};
+
+/* ---------- 申請人：新申請 ---------- */
+function viewRequest(){
+  const st = S.studio, r = {...DEFAULT_RULES, ...(st.rules||{})};
+  const earliest = isoDate(addWorkdays(new Date(), r.earliest, r.workdays));
+  const mode = MODES[S.mode];
+  const types = mode==="原檔再印" ? (st.reprintTypes||[]).map(n=>({name:n})) : (st.types||[]);
+  const sel = (id, list, ph="請選擇") => `<select id="${id}"><option value="">${ph}</option>${list.map(x=>`<option>${esc(x)}</option>`).join("")}</select>`;
+  app.innerHTML = `${header("設計美編需求申請", `一般件約 ${r.normalDays} 個工作天，急件 ${r.urgentMin}–${r.urgentMax} 個工作天`)}
+  <div class="tabs">${MODES.map((m,i)=>`<button data-m="${i}" class="${i===S.mode?"on":""}">${m}</button>`).join("")}</div>
+  <div class="card stack" id="f">
+    ${st.brands?.length ? `<div><label class="l req">品牌／公司</label>${sel("brand", st.brands)}<div class="hint">例：吾青</div></div>` : ""}
+    <div><label class="l req">需求類型</label>${sel("type", types.map(t=>t.name))}<div class="hint" id="thint">${esc(types.map(t=>t.name).slice(0,3).join("、"))}…</div></div>
+    ${mode!=="新增設計" ? `<div><label class="l ${mode==="設計修改"?"req":""}">原檔案編碼或名稱</label><input id="ref"><div class="hint">例：DD-All-A-0004C1-20261127v1；沒有編碼填名稱即可</div></div>` : ""}
+    <div><label class="l req">專案或品項名稱</label><input id="title"><div class="hint">例：手術預約憑證</div></div>
+    <div><label class="l req">申請人姓名</label><input id="who" value="${esc(S.profile.name||"")}"><div class="hint">例：林小姐・護理部</div></div>
+    <div><label class="l req">聯絡電話</label><input id="tel" type="tel" inputmode="tel" value="${esc(S.profile.phone||"")}"><div class="hint">例：0912-345-678</div></div>
+    ${mode==="原檔再印" ? `<div><label class="l req">印製量</label><input id="qty"><div class="hint">例：500 張，或想比較 500 與 1000 的報價</div></div>
+      ${st.places?.length ? `<div><label class="l req">到貨地點</label>${sel("place", st.places)}</div>`:""}` : `
+    <label style="display:flex;align-items:center;gap:10px;font-size:14px;min-height:44px" id="urow"><input type="checkbox" id="urgent" style="width:20px;height:20px;accent-color:var(--pri)">急件</label>
+    <div id="ureason" style="display:none"><label class="l req">急件原因</label><input id="why"><div class="hint">例：門診下週一改時段</div></div>`}
+    <div><label class="l req" id="dl">期望完成日期</label><input id="due" type="date" min="${earliest}"><div class="hint" id="dh">最早可選 ${fmt(new Date(earliest))}，週末不算工作天</div></div>
+    <div><label class="l">設計用途及規格</label><input id="spec"><div class="hint">例：A4 直式、門診櫃台張貼</div></div>
+    <div><label class="l">說明</label><textarea id="note" rows="3"></textarea><div class="hint">檔案上傳功能下一版加入，先在這裡說明</div></div>
+    <div class="err" id="er"></div>
+    <button class="btn" id="send">送出申請</button>
+  </div>`;
+  app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ S.mode=+b.dataset.m; render(); });
+  const typeSel = document.getElementById("type");
+  const syncType = () => {
+    const t = typeOf(typeSel.value), u = document.getElementById("urow");
+    if(t.hint) document.getElementById("thint").textContent = t.hint;
+    if(u){ u.style.display = (!typeSel.value || t.urgent) ? "flex" : "none"; if(!t.urgent && typeSel.value){ document.getElementById("urgent").checked=false; syncUrgent(); } }
+  };
+  const syncUrgent = () => {
+    const on = document.getElementById("urgent")?.checked;
+    document.getElementById("ureason").style.display = on ? "block" : "none";
+    document.getElementById("dl").textContent = on ? "最晚使用日期" : "期望完成日期";
+  };
+  typeSel.onchange = syncType;
+  const uc = document.getElementById("urgent"); if(uc) uc.onchange = syncUrgent;
+  document.getElementById("send").onclick = async () => {
+    const v = id => document.getElementById(id)?.value?.trim() ?? "";
+    const urgent = !!document.getElementById("urgent")?.checked;
+    const need = [["type","需求類型"],["title","專案或品項名稱"],["who","申請人姓名"],["tel","聯絡電話"],["due", urgent?"最晚使用日期":"期望完成日期"]];
+    if(st.brands?.length) need.unshift(["brand","品牌／公司"]);
+    if(mode==="設計修改") need.push(["ref","原檔案編碼或名稱"]);
+    if(mode==="原檔再印") need.push(["qty","印製量"]);
+    if(mode==="原檔再印" && st.places?.length) need.push(["place","到貨地點"]);
+    if(urgent) need.push(["why","急件原因"]);
+    const miss = need.filter(([id])=>!v(id)).map(([,n])=>n);
+    const er = document.getElementById("er");
+    if(miss.length){ er.textContent = "還沒填：" + miss.join("、"); return; }
+    if(v("due") < earliest){ er.textContent = `日期最早只能選 ${fmt(new Date(earliest))}`; return; }
+    if(urgent && v("due") >= isoDate(addWorkdays(new Date(), 7, r.workdays))){ er.textContent = "日期還有 7 個工作天以上，不需要急件，請取消勾選急件"; return; }
+    document.getElementById("send").disabled = true;
+    await addDoc(collection(db,"studios",st.id,"cases"), {
+      mode, brand:v("brand"), type:v("type"), ref:v("ref"), title:v("title"), requesterName:v("who"), phone:v("tel"),
+      qty:v("qty"), place:v("place"), urgent, urgentReason:v("why"), due:v("due"), spec:v("spec"), note:v("note"),
+      requesterUid:S.user.uid, status:"new", version:0, history:[{s:"new", at:Date.now()}], createdAt:serverTimestamp()
+    });
+    await updateDoc(doc(db,"users",S.user.uid), {phone:v("tel"), name:v("who")});
+    S.profile.phone = v("tel"); S.profile.name = v("who");
+    toast("已送出，設計師收件後會更新進度"); S.tab="progress"; render();
+  };
+}
+
+/* ---------- 進度條 ---------- */
+function stepsHtml(c){
+  const st = STATUS[c.status] || STATUS.new;
+  const at = s => { const h=(c.history||[]).filter(x=>x.s===s).pop(); return h ? fmt(new Date(h.at)) : ""; };
+  const dates = [at("received"), at("designing")||(c.planned?("預計 "+fmt(new Date(c.planned))):""), at("review"), at("done")];
+  return `<div class="steps" style="grid-template-columns:repeat(4,1fr)">${STEPS.map((n,i)=>`<div class="${i===st.step?"on":""}"><i></i>${n}<span>${dates[i]}</span></div>`).join("")}</div>`;
+}
+const tagHtml = c => `${c.urgent?'<span class="tag urgent">急件</span> ':""}<span class="tag ${(STATUS[c.status]||{}).cls||""}">${(STATUS[c.status]||{}).label||""}</span>`;
+
+/* ---------- 申請人：我的進度 ---------- */
+function viewProgress(){
+  const list = S.cases;
+  app.innerHTML = `${header("我的進度", esc(S.studio.name))}
+    ${list.length ? list.map(c=>`<div class="card">
+      <div class="row" style="align-items:flex-start"><div><div style="font-weight:500">${esc(c.title)}</div><div class="sub">${esc([c.brand,c.type,c.mode].filter(Boolean).join("・"))}${c.version?`・V${c.version}`:""}</div></div><div>${tagHtml(c)}</div></div>
+      ${c.status==="returned"||c.status==="cancelled" ? `<div class="hint">${esc(c.returnNote||"")}</div>` : stepsHtml(c)}
+      ${c.status==="review" ? `<div class="row" style="margin-top:12px"><button class="btn ghost" data-rev="${c.id}">需要修改</button><button class="btn" data-ok="${c.id}">確認無誤</button></div>` : ""}
+    </div>`).join("") : `<div class="card sub">還沒有申請紀錄，按下方「＋」送出第一個需求。</div>`}`;
+  app.querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>setStatus(b.dataset.ok,"done"));
+  app.querySelectorAll("[data-rev]").forEach(b=>b.onclick=async()=>{
+    const msg = prompt("請說明要修改的地方（之後可上傳修改檔）"); if(!msg) return;
+    await setStatus(b.dataset.rev,"revise",{reviseNote:msg});
+  });
+}
+
+function viewMe(){
+  app.innerHTML = `${header("我的")}
+    <div class="card stack"><div class="row"><span class="sub">設計部</span><span>${esc(S.studio.name)}</span></div>
+    <div class="row"><span class="sub">登入帳號</span><span>${esc(S.user.email)}</span></div></div>
+    <button class="btn ghost" id="out" style="margin-top:14px">登出</button>`;
+  document.getElementById("out").onclick = () => signOut(auth);
+}
+
+async function setStatus(id, s, extra={}){
+  const c = S.cases.find(x=>x.id===id); if(!c) return;
+  const data = {status:s, history:[...(c.history||[]), {s, at:Date.now()}], ...extra};
+  if(s==="review") data.version = (c.version||0)+1;
+  await updateDoc(doc(db,"studios",S.studio.id,"cases",id), data);
+}
+
+/* ---------- 設計師：首頁 ---------- */
+function viewHome(){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const active = S.cases.filter(c=>!["done","cancelled"].includes(c.status));
+  const newToday = S.cases.filter(c=>(tsDate(c.createdAt)||new Date())>=today).length;
+  const waiting = S.cases.filter(c=>c.status==="review").length;
+  const done = S.cases.filter(c=>c.status==="done").slice(0,5);
+  const item = c => `<div class="listitem" data-c="${c.id}"><div class="row"><span style="font-weight:500">${esc(c.title)}</span><span>${tagHtml(c)}</span></div>
+    <div class="sub" style="margin-top:4px">${esc([c.brand,c.type,c.mode].filter(Boolean).join("・"))}</div>
+    <div class="sub">${c.urgent?"最晚使用":"期望完成"} ${esc(c.due?fmt(new Date(c.due)):"")}・${esc(c.requesterName)}</div></div>`;
+  app.innerHTML = `${header("今日案件", esc(S.studio.name))}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px">
+      <div class="stat" style="background:var(--pri);color:#fff"><span style="font-size:13px">今日新申請</span><b>${newToday}</b></div>
+      <div class="stat"><span class="sub">待申請人確認</span><b>${waiting}</b></div></div>
+    <div class="row" style="margin-top:20px"><h2>進行中</h2><span class="sub">${active.length} 件</span></div>
+    ${active.length ? active.map(item).join("") : `<div class="card sub">目前沒有進行中的案件。到「設定」複製邀請碼給同事。</div>`}
+    ${done.length ? `<h2 style="margin-top:20px">最近完成</h2>${done.map(item).join("")}` : ""}`;
+  app.querySelectorAll("[data-c]").forEach(e=>e.onclick=()=>{ S.open=e.dataset.c; S.tab="case"; render(); window.scrollTo(0,0); });
+}
+
+/* ---------- 設計師：案件詳情 ---------- */
+function viewCase(){
+  const c = S.cases.find(x=>x.id===S.open); if(!c){ S.tab="home"; return viewHome(); }
+  const r = {...DEFAULT_RULES, ...(S.studio.rules||{})};
+  const kv = (k,v) => v ? `<div class="row" style="padding:6px 0"><span class="sub">${k}</span><span style="text-align:right">${v}</span></div>` : "";
+  const actions = {
+    new:[["returned","退回補件","ghost"],["received","確認收件",""]],
+    received:[["designing","開始設計",""]],
+    designing:[["review","送出設計稿給申請人確認",""]],
+    revise:[["designing","接收修改",""]],
+    review:[], done:[], returned:[["received","補件完成，確認收件",""]], cancelled:[]
+  }[c.status] || [];
+  app.innerHTML = `<button class="btn ghost small" id="back">← 返回</button>
+    <div style="margin-top:14px">${tagHtml(c)}</div>
+    <h1 style="margin-top:8px">${esc(c.title)}</h1><div class="sub">${esc([c.brand,c.type,c.mode].filter(Boolean).join("・"))}${c.version?`・V${c.version}`:""}</div>
+    <div class="card">${stepsHtml(c)}</div>
+    <div class="card">
+      ${kv("申請人", esc(c.requesterName))}
+      ${kv("聯絡電話", c.phone?`<a href="tel:${esc(c.phone)}" style="color:var(--pri)">${esc(c.phone)}</a>`:"")}
+      ${kv(c.urgent?"最晚使用日期":"期望完成日期", esc(c.due))}
+      ${kv("急件原因", esc(c.urgentReason))}
+      ${kv("原檔編碼／名稱", esc(c.ref))}
+      ${kv("印製量", esc(c.qty))}${kv("到貨地點", esc(c.place))}
+      ${kv("用途及規格", esc(c.spec))}
+      ${c.note?`<div class="sub" style="margin-top:8px">說明</div><div style="background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:6px;white-space:pre-wrap">${esc(c.note)}</div>`:""}
+      ${c.reviseNote&&c.status==="revise"?`<div class="sub" style="margin-top:8px">申請人修改意見</div><div style="background:#FBE7E1;border-radius:10px;padding:10px 12px;margin-top:6px;white-space:pre-wrap">${esc(c.reviseNote)}</div>`:""}
+    </div>
+    ${c.status==="received"?`<div class="card"><label class="l">預計完成日期</label><input type="date" id="plan" value="${esc(c.planned||"")}" min="${isoDate(addWorkdays(new Date(), r.earliest, r.workdays))}"></div>`:""}
+    <div class="stack" style="margin-top:14px">${actions.map(([s,t,k])=>`<button class="btn ${k}" data-s="${s}">${t}</button>`).join("")}
+      ${!["done","cancelled"].includes(c.status)?`<button class="btn ghost" data-s="cancelled" style="color:var(--warn)">取消案件</button>`:`<button class="btn ghost" id="del" style="color:var(--warn)">刪除這筆紀錄</button>`}
+    </div>`;
+  document.getElementById("back").onclick=()=>{ S.tab="home"; render(); };
+  const plan = document.getElementById("plan"); if(plan) plan.onchange = () => updateDoc(doc(db,"studios",S.studio.id,"cases",c.id), {planned:plan.value});
+  app.querySelectorAll("[data-s]").forEach(b=>b.onclick=async()=>{
+    const s=b.dataset.s; let extra={};
+    if(s==="returned"){ const m=prompt("要請申請人補什麼？"); if(!m) return; extra.returnNote="退回補件："+m; }
+    if(s==="cancelled"){ if(!confirm("確定取消這個案件？")) return; extra.returnNote="此案件已取消"; }
+    await setStatus(c.id, s, extra); toast("已更新");
+  });
+  const del = document.getElementById("del"); if(del) del.onclick = async()=>{ if(!confirm("刪除後無法復原，確定刪除？")) return; await deleteDoc(doc(db,"studios",S.studio.id,"cases",c.id)); S.tab="home"; render(); };
+}
+
+/* ---------- 設計師：設定 ---------- */
+function viewSettings(){
+  const st = S.studio, r = {...DEFAULT_RULES, ...(st.rules||{})};
+  const listEditor = (key, title, items, hint) => `<div class="card"><div class="row"><h2>${title}</h2><span class="sub">${items.length} / ${MAX_ITEMS}</span></div>
+    <div class="chips" style="margin-top:12px">${items.map((x,i)=>`<span class="chip">${esc(typeof x==="string"?x:x.name)}<button aria-label="刪除" data-del="${key}:${i}">×</button></span>`).join("")}</div>
+    ${items.length<MAX_ITEMS?`<div class="row" style="margin-top:12px"><input id="add-${key}" placeholder=""><button class="btn small" data-add="${key}">加入</button></div><div class="hint">${hint}</div>`:`<div class="hint">已達 ${MAX_ITEMS} 項上限，請先刪除一項再新增</div>`}</div>`;
+  const num = (k,label) => `<div class="row" style="padding:6px 0"><span>${label}</span><input type="number" min="0" max="30" data-rule="${k}" value="${r[k]}" style="width:80px;text-align:center"></div>`;
+  const wd = ["日","一","二","三","四","五","六"];
+  app.innerHTML = `${header("系統設定")}
+    <div class="card" style="background:var(--pri);color:#fff"><div style="font-size:13px">邀請碼（給同事加入用）</div>
+      <div class="row"><b style="font-size:26px;letter-spacing:6px">${esc(st.inviteCode)}</b><button class="btn small ghost" id="copy">複製</button></div></div>
+    ${listEditor("brands","品牌／公司",st.brands||[],"例：吾青")}
+    ${listEditor("types","需求類型",st.types||[],"例：名片設計（新類型預設 1 點、不可急件）")}
+    ${listEditor("reprintTypes","原檔再印類型",st.reprintTypes||[],"例：名片")}
+    ${listEditor("places","到貨地點",st.places||[],"例：吾青")}
+    <div class="card"><h2>日期規則</h2>
+      <div style="margin:12px 0 4px" class="sub">工作天</div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">${wd.map((d,i)=>`<button data-wd="${i}" style="height:40px;border-radius:10px;border:none;font:inherit;background:${r.workdays.includes(i)?"var(--pri)":"#E3EEEE"};color:${r.workdays.includes(i)?"#fff":"#3E5759"}">${d}</button>`).join("")}</div>
+      ${num("normalDays","一般件處理天數")}${num("urgentMin","急件最少天數")}${num("urgentMax","急件最多天數")}${num("earliest","最早可選第幾個工作天")}${num("urgentGap","急件間隔工作天")}${num("dailyPoints","一天可接收點數")}
+      <div class="hint">國定假日自動排除會在下一版加入</div></div>
+    <div class="card"><div class="row"><span class="sub">登入帳號</span><span>${esc(S.user.email)}</span></div></div>
+    <button class="btn ghost" id="out" style="margin-top:14px">登出</button>`;
+  const save = data => updateDoc(doc(db,"studios",st.id), data);
+  document.getElementById("copy").onclick = () => { navigator.clipboard?.writeText(st.inviteCode); toast("已複製邀請碼"); };
+  document.getElementById("out").onclick = () => signOut(auth);
+  app.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ const [k,i]=b.dataset.del.split(":"); const a=[...(st[k]||[])]; a.splice(+i,1); save({[k]:a}); });
+  app.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.add, val=document.getElementById("add-"+k).value.trim(); if(!val) return;
+    const a=[...(st[k]||[])]; if(a.length>=MAX_ITEMS) return toast("已達上限");
+    a.push(k==="types" ? {name:val, hint:"", points:1, urgent:false, print:false, code:false} : val); save({[k]:a});
+  });
+  app.querySelectorAll("[data-rule]").forEach(i=>i.onchange=()=>save({rules:{...r, [i.dataset.rule]:Math.max(0,+i.value||0)}}));
+  app.querySelectorAll("[data-wd]").forEach(b=>b.onclick=()=>{ const d=+b.dataset.wd; const w=r.workdays.includes(d)?r.workdays.filter(x=>x!==d):[...r.workdays,d].sort(); if(!w.length) return; save({rules:{...r, workdays:w}}); });
+}
+</script>
+</body>
+</html>
